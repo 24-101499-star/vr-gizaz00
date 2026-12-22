@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en" class="mode-wildlife">
+<head>
+<meta charset="UTF-8">
+<!-- Optional music: put a royalty-free recording in xr/world/assets/audio/ and write its path here, e.g. content="xr/world/assets/audio/music.mp3". Empty = the built-in oud music. -->
+<meta name="gz-music" content="xr/world/assets/audio/music.mp3">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Giza Zoo · The Keeper’s Key</title>
+<meta name="description" content="An open-world walk through Giza Zoo after hours. Desktop and WebXR VR on Meta Quest, with a mixed-reality view for your room.">
+<link rel="preload" href="xr/world/assets/fonts/barlow-condensed-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./xr/lib/three.module.js",
+    "three/addons/": "./xr/lib/addons/"
+  }
+}
+</script>
+<style>
+@font-face{font-family:"Cormorant Garamond";font-weight:500;font-display:swap;src:url(xr/world/assets/fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-weight:600;font-display:swap;src:url(xr/world/assets/fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Cormorant Garamond";font-style:italic;font-weight:500;font-display:swap;src:url(xr/world/assets/fonts/cormorant-garamond-latin-500-italic.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(xr/world/assets/fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(xr/world/assets/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(xr/world/assets/fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(xr/world/assets/fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(xr/world/assets/fonts/inter-latin-600-normal.woff2) format("woff2")}
+
+:root{--ink:#0f241d;--white:#fff;--soft:rgba(255,255,255,.9);--dim:rgba(255,255,255,.7);--glass:rgba(14,26,21,.74);--glass2:rgba(255,255,255,.18);--edge:rgba(255,255,255,.42);--dark:rgba(8,18,14,.7);--mint:#b8ffcf;--sun:#f2b705;--danger:#ff8a6b;
+--body:Inter,"Segoe UI",Roboto,Arial,sans-serif;--cond:"Barlow Condensed","Arial Narrow",sans-serif;--serif:Inter,Arial,sans-serif;--ease:cubic-bezier(.22,1,.36,1);--gut:clamp(16px,2.6vw,36px)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#20352c;color:#fff;font-family:var(--body);-webkit-font-smoothing:antialiased}
+#scene{position:fixed;inset:0}#scene canvas{display:block;width:100%;height:100%;touch-action:none}
+.wr{position:fixed;inset:0;pointer-events:none;z-index:20}.wr [hidden]{display:none!important}.wr a{color:inherit}
+.wr :focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.k{font:600 12px/1.3 var(--body);letter-spacing:.02em;color:var(--mint)}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02)),var(--glass);border:1px solid rgba(255,255,255,.32);backdrop-filter:blur(26px) saturate(1.7);-webkit-backdrop-filter:blur(26px) saturate(1.7);box-shadow:0 12px 40px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0 26px;border-radius:999px;border:1px solid var(--edge);background:var(--glass2);color:#fff;font:600 15px var(--body);cursor:pointer;text-decoration:none;transition:transform .3s var(--ease),background .25s,box-shadow .25s;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.btn:hover{background:rgba(255,255,255,.36);transform:translateY(-1px) scale(1.02)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:#fff;color:var(--ink);border-color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.btn.primary:hover{box-shadow:0 0 0 6px rgba(255,255,255,.18),0 10px 30px rgba(0,0,0,.2)}
+.btn.ghost{background:none;border-color:transparent;backdrop-filter:none}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.ib{pointer-events:auto;width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;cursor:pointer;color:#fff;transition:all .25s var(--ease)}
+.ib:hover{transform:scale(1.08);background:rgba(255,255,255,.3)}
+.ib[aria-pressed=true]{background:#fff;color:var(--ink)}
+.toggle{pointer-events:auto;display:inline-flex;border-radius:999px;padding:3px;background:var(--dark);border:1px solid var(--edge)}
+.toggle button{font:600 12px var(--body);background:none;border:0;color:var(--soft);padding:8px 14px;border-radius:999px;cursor:pointer;transition:all .25s}
+.toggle button[aria-pressed=true]{background:#fff;color:var(--ink)}
+/* loader */
+#load{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#5d7f62 0%,#2a4537 55%,#18291f 100%);display:flex;align-items:center;justify-content:center;z-index:60;pointer-events:auto;transition:opacity .9s var(--ease);text-align:center}
+#load .box{width:min(460px,86vw);padding:40px 36px 34px;border-radius:36px;display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(20px)}
+.lamp{width:70px;height:122px;overflow:visible}.lamp .glow{opacity:.25;transition:opacity .4s}.lamp .fill{transition:height .4s,y .4s}
+.lamp path,.lamp circle:not(.glow){stroke:#fff}
+.lamp .flame{transform-origin:43px 92px;animation:flick 1.6s ease-in-out infinite}
+@keyframes flick{0%,100%{transform:scale(1,1)}45%{transform:scale(.92,1.08)}70%{transform:scale(1.05,.95)}}
+#load h1{font:600 46px/1 var(--body);letter-spacing:-.03em;margin:8px 0 18px}#load h1 em{font-style:normal;color:var(--mint)}
+#load .bar{width:100%;height:6px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}
+#load .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;border-radius:6px;transition:width .3s}
+#load p{color:var(--soft);font:500 14px var(--body);margin:14px 0 0}
+#load .pct{font:600 12px var(--body);color:var(--mint);margin-top:4px}
+#load .err{color:var(--danger)}
+/* chrome */
+.brand{text-shadow:0 1px 8px rgba(0,0,0,.4);position:absolute;left:var(--gut);top:20px;display:flex;align-items:center;gap:10px;pointer-events:auto;text-decoration:none;padding:6px 16px 6px 8px;border-radius:999px}
+.brand svg{width:30px;height:30px}.brand svg path{stroke:#fff}.brand svg path[fill]{fill:var(--sun)}
+.brand b{font:700 15px/1 var(--body);display:block;letter-spacing:-.01em}.brand span{font:600 11px/1.5 var(--body);color:var(--mint)}
+.tr-btns{position:absolute;right:var(--gut);top:20px;display:flex;gap:8px;pointer-events:auto}
+.tip{position:relative}.tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);right:0;white-space:nowrap;font:600 11px var(--body);color:var(--ink);background:#fff;padding:5px 9px;border-radius:8px;opacity:0;transform:translateY(-4px);transition:all .2s;pointer-events:none}
+.tip:hover::after{opacity:1;transform:none}
+#navpill{position:absolute;left:50%;top:22px;transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:999px;pointer-events:auto}
+#navpill a,#navpill button{all:unset;cursor:pointer;font:600 13px var(--body);padding:9px 16px;border-radius:999px;color:#fff;transition:background .2s}
+#navpill a:hover,#navpill button:hover{background:rgba(255,255,255,.22)}
+/* drawer */
+#drawer{position:absolute;top:12px;right:12px;bottom:12px;width:min(360px,92vw);pointer-events:auto;transform:translateX(110%);transition:transform .55s var(--ease);display:flex;flex-direction:column;padding:22px;border-radius:32px;background:rgba(12,24,19,.86)!important}
+#drawer.open{transform:none}
+#drawer header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#drawer h3{margin:2px 0 0;font:700 28px var(--body);letter-spacing:-.02em}
+#drawer nav{display:flex;flex-direction:column;gap:4px;margin-top:8px;overflow:auto}
+#drawer nav a,#drawer nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;font:600 15px var(--body);color:#fff;transition:background .2s}
+#drawer nav a:hover,#drawer nav button:hover{background:rgba(255,255,255,.16)}
+#drawer nav small{margin-left:auto;font:600 11px var(--body);color:var(--dim)}
+#drawer .sub{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 4px 10px}
+#drawer .sub button{all:unset;cursor:pointer;font:600 12px var(--body);color:#fff;background:rgba(255,255,255,.12);border-radius:12px;padding:9px 10px}
+#drawer .sub button:hover{background:#fff;color:var(--ink)}
+#drawer .foot{margin-top:auto;padding:12px 4px 0;font-size:12px;color:var(--dim)}
+/* home */
+.vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(10,22,18,.35) 100%),linear-gradient(0deg,rgba(6,14,10,.75),transparent 38%)}
+#home .hero{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:min(600px,92vw);pointer-events:auto;padding:38px 40px 32px;border-radius:40px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.02)),rgba(12,24,19,.78)!important}
+#home .arch{display:none}
+#home .k{color:var(--mint)}
+#home h1{margin:6px 0 4px;font:700 clamp(48px,6vw,76px)/1 var(--body);letter-spacing:-.04em;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.45)}#home h1 em{font-style:normal}
+#home .tag{font:600 13px var(--body);color:var(--soft)}
+#home p.lead{font-size:15px;line-height:1.6;margin:14px auto 22px;color:var(--soft);max-width:480px}
+#home .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#home .voice{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px;font:600 12px var(--body);color:var(--dim)}
+/* cinematic experience strip (from option B) */
+.routes{position:absolute;left:0;right:0;bottom:0;padding:30px var(--gut) 26px;background:linear-gradient(0deg,rgba(4,10,7,.92),rgba(4,10,7,.6) 70%,transparent);display:flex;gap:0;pointer-events:auto}
+.route{all:unset;cursor:pointer;flex:1;padding:16px 18px 6px;border-top:3px solid rgba(255,255,255,.28);transition:border-color .3s,background .3s;position:relative}
+.route:hover{border-color:#fff;background:linear-gradient(0deg,rgba(255,255,255,.08),transparent)}
+.route[aria-pressed=true]{border-color:var(--sun)}
+.route .n{font:600 13px var(--cond);letter-spacing:.3em;color:var(--sun);text-transform:uppercase}
+.route b{display:block;font:600 clamp(24px,2.6vw,34px)/1.05 var(--cond);text-transform:uppercase;margin:4px 0 3px}
+.route small{font-size:13px;color:var(--soft)}
+.route .ln{position:absolute;right:18px;top:18px;width:12px;height:16px;border:1.6px solid var(--sun);border-radius:6px 6px 2px 2px}
+.route .ln.on{background:var(--sun);box-shadow:0 0 14px var(--sun)}
+.route .go{margin-top:8px;font:600 12px var(--body);color:var(--dim)}
+.route[aria-pressed=true] .go{color:var(--sun)}
+.herolabel{position:absolute;left:50%;transform:translateX(-50%);bottom:170px;font:600 13px var(--body);color:#fff;padding:7px 14px;border-radius:999px;background:rgba(8,18,14,.75);backdrop-filter:blur(10px)}
+.herolabel small{color:var(--mint);margin-left:8px}
+/* compass */
+.compass{position:relative;height:26px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.compass .tape{position:absolute;top:0;left:50%;height:100%;white-space:nowrap;will-change:transform}
+.compass .t{position:absolute;top:3px;transform:translateX(-50%);font:600 10px var(--body);color:rgba(255,255,255,.85);text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.compass .t.c{color:#fff;font-size:11px}
+.compass .t::after{content:"";display:block;width:1px;height:5px;background:rgba(255,255,255,.5);margin:3px auto 0}
+.compass .m{position:absolute;top:0;transform:translateX(-50%);font:600 10px var(--body);color:var(--sun);text-align:center;line-height:1;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.compass .m b{display:block;font-size:13px}.compass .m.lit{color:#ffe28a}
+.compass .needle{position:absolute;left:50%;top:0;width:2px;height:8px;margin-left:-1px;background:#fff;border-radius:2px}
+/* HUD */
+#hud{position:absolute;inset:0}
+#hud .place{position:absolute;left:var(--gut);top:20px;padding:10px 18px 12px;border-radius:24px;min-width:210px}
+#hud .place h2{margin:0;color:#fff;font:700 19px/1.1 var(--body);letter-spacing:-.01em}
+#hud .place .c{font:500 11px var(--body);color:var(--soft);margin-top:4px;font-variant-numeric:tabular-nums}
+#hud .place .w{font-size:11.5px;color:var(--mint);margin-top:5px;display:flex;align-items:center;gap:6px}
+#objective{position:absolute;left:50%;top:20px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(560px,50vw)}
+#objective .chip{pointer-events:auto;display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;max-width:100%;cursor:pointer}
+#objective .arrow{width:32px;height:32px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;flex:none;transition:transform .2s linear}
+#objective .txt{font:600 13px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#objective .dist{font:700 12px var(--body);color:var(--mint);flex:none}
+#objective .compass{width:100%;border-radius:999px;background:rgba(8,18,14,.6);backdrop-filter:blur(10px)}
+#hud .prog{position:absolute;right:calc(var(--gut) + 156px);top:20px;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:999px;height:44px}
+#hud .prog .lan{display:flex;gap:6px}#hud .prog .lan i{width:11px;height:15px;border:1.6px solid #fff;border-radius:6px 6px 2px 2px;transition:all .5s}
+#hud .prog .lan i.on{background:var(--sun);border-color:var(--sun);box-shadow:0 0 12px var(--sun)}
+#hud .prog .sp{font:600 13px var(--body)}#hud .prog .sp b{color:var(--mint)}
+#ret{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.18);transition:all .25s var(--ease)}
+#ret svg{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px;transform:rotate(-90deg);opacity:0;transition:opacity .2s}
+#ret svg circle{fill:none;stroke-width:3}#ret svg .bg{stroke:rgba(255,255,255,.35)}#ret svg #retRing{stroke:#fff;stroke-dasharray:0 999;stroke-linecap:round}
+#ret.lock{width:16px;height:16px;margin:-8px;background:rgba(255,255,255,.25);border:2px solid #fff}#ret.lock svg{opacity:1}
+#retLabel{position:absolute;left:50%;top:calc(50% + 48px);transform:translateX(-50%);padding:8px 16px;border-radius:18px;text-align:center;white-space:nowrap;font:700 15px var(--body)}
+#retLabel small{display:block;font:500 11px var(--body);color:var(--soft);margin-top:2px}
+#retLabel kbd{font:700 10px var(--body);background:#fff;color:var(--ink);border-radius:5px;padding:1px 6px;margin-right:5px}
+#info{position:absolute;left:var(--gut);top:50%;transform:translateY(-50%) translateX(-24px) scale(.98);width:340px;padding:20px 22px;border-radius:28px;opacity:0;transition:all .5s var(--ease)}
+#info.show{opacity:1;transform:translateY(-50%)}
+#info h3{margin:4px 0 8px;font:700 22px/1.15 var(--body);letter-spacing:-.01em}#info p{margin:0;font-size:13.5px;line-height:1.6;color:var(--soft)}
+#info .act{margin-top:14px}
+#toast{position:absolute;right:var(--gut);top:80px;width:320px;padding:16px 20px;border-radius:26px;transform:translateX(30px);opacity:0;transition:all .5s var(--ease)}
+#toast.show{transform:none;opacity:1}#toast h4{margin:4px 0;font:700 20px var(--body);letter-spacing:-.01em}#toast p{margin:0;font-size:13px;line-height:1.5;color:var(--soft)}
+#sub{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);max-width:min(700px,82vw);text-align:center;font:600 19px/1.4 var(--body);padding:10px 20px;border-radius:20px;background:rgba(8,18,14,.78);backdrop-filter:blur(14px);transition:opacity .5s}
+#sub:empty{display:none}
+#dock{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:2px;padding:6px;border-radius:999px;pointer-events:auto}
+.da{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;padding:7px 8px 6px;border-radius:999px;color:#fff;font:600 11px var(--body);transition:all .2s var(--ease)}
+.da svg{width:20px;height:20px}.da kbd{font:600 9px var(--body);opacity:.6}
+.da:hover{background:rgba(255,255,255,.2)}
+.da.on{color:var(--ink);background:#fff}
+#status{position:absolute;left:var(--gut);bottom:20px;width:180px;padding:10px 14px;border-radius:18px;background:rgba(8,18,14,.65);font:600 11px var(--body);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5);text-transform:capitalize}
+#status .m{display:flex;align-items:center;gap:10px;margin-top:8px}#status .m span{flex:1;height:5px;border-radius:5px;background:rgba(255,255,255,.25);position:relative;overflow:hidden}
+#status .m i{position:absolute;inset:0;width:100%;background:#fff;border-radius:5px}
+#coach{position:absolute;inset:0;display:grid;place-items:center;pointer-events:auto;background:rgba(8,18,14,.25)}
+#coach .card{width:min(520px,90vw);text-align:center}
+#coach .steps{display:flex;justify-content:center;gap:6px;margin-top:16px}#coach .steps i{width:24px;height:5px;border-radius:5px;background:rgba(255,255,255,.25)}#coach .steps i.on{background:#fff}
+#coach .keys{display:flex;justify-content:center;gap:8px;margin:18px 0 6px;flex-wrap:wrap}
+#coach kbd{font:700 15px var(--body);min-width:44px;height:44px;display:inline-grid;place-items:center;border-radius:14px;padding:0 12px;background:#fff;color:var(--ink)}
+body.journal-open #dock,body.journal-open #info,body.journal-open #status,body.journal-open #ret{opacity:0!important;pointer-events:none;transition:opacity .4s}
+body.journal-open #sub{bottom:64px}
+#jhint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(20,14,8,.62);backdrop-filter:blur(8px);color:#efe3c8;font:500 13px/1.2 system-ui,sans-serif;letter-spacing:.02em;z-index:41;white-space:nowrap}
+#jhint b{font:italic 15px Georgia,serif;color:#e8c77a;font-weight:400}#jhint kbd{display:inline-block;min-width:18px;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.14);font:600 12px system-ui;text-align:center}
+
+/* home: a clean left column over the scene, chapters along the bottom */
+#home .vignette{background:linear-gradient(90deg,rgba(5,12,9,.82) 0%,rgba(5,12,9,.55) 34%,rgba(5,12,9,0) 62%),linear-gradient(0deg,rgba(5,12,9,.55),rgba(5,12,9,0) 40%)!important}
+#home .hero{left:var(--gut)!important;top:max(110px,16vh)!important;transform:none!important;width:min(520px,86vw)!important;padding:0!important;border-radius:0!important;text-align:left!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+#home .hero .k{font:600 12px var(--body);letter-spacing:.14em;text-transform:uppercase}
+#home h1{font:600 clamp(52px,6.4vw,92px)/.95 'Cormorant Garamond',Georgia,serif!important;letter-spacing:-.01em!important;margin:14px 0 0!important}
+#home h1 em{font-style:italic!important;color:#e8c77a}
+#home p.lead{margin:18px 0 26px!important;max-width:440px!important;font-size:16px!important;color:rgba(239,232,214,.86)!important}
+#home .row{justify-content:flex-start!important}
+#home .voice{justify-content:flex-start!important;margin-top:22px!important}
+.routes{padding:22px var(--gut) 28px!important;gap:28px!important;background:linear-gradient(0deg,rgba(4,10,7,.94),rgba(4,10,7,.72) 64%,transparent)!important}
+.route{padding:18px 0 4px!important;border-top:2px solid rgba(255,255,255,.22)!important;background:none!important}
+.route:hover{border-color:#e8c77a!important}
+.route .n{font:600 12px var(--body)!important;letter-spacing:.22em!important;color:#e8c77a!important}
+.route b{font:600 clamp(24px,2.3vw,32px)/1.08 'Cormorant Garamond',Georgia,serif!important;text-transform:none!important;margin:6px 0 6px!important}
+.route small{display:block;font-size:13px;line-height:1.45;color:rgba(239,232,214,.72);max-width:340px}
+.route .go{margin-top:12px!important;font:600 12px var(--body)!important;letter-spacing:.06em;color:rgba(239,232,214,.6)!important}
+.route .go span{display:inline-block;transition:transform .3s}.route:hover .go{color:#e8c77a!important}.route:hover .go span{transform:translateX(4px)}
+.herolabel{left:auto!important;right:var(--gut)!important;transform:none!important;bottom:auto!important;top:max(110px,16vh)!important}
+@media (max-width:900px){#home .hero{top:90px!important}.routes{gap:4px!important}.route small{display:none}.herolabel{display:none}}
+#chapter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;opacity:0;transition:opacity 1.1s ease;z-index:40;text-align:center}
+#chapter.show{opacity:1}
+#chapter .ck{font:600 12px/1 system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;color:#d9b26a}
+#chapter .ct{font:400 clamp(34px,6vw,72px)/1.05 Georgia,'Times New Roman',serif;color:#f3ead6;text-shadow:0 2px 30px rgba(0,0,0,.6)}
+#chapter .cl{width:120px;height:1px;background:linear-gradient(90deg,transparent,#d9b26a,transparent)}
+#blink{position:absolute;inset:0;pointer-events:none}
+#blink i{position:absolute;left:-10%;right:-10%;height:52%;background:#0a120e;transition:transform 1.6s var(--ease)}
+#blink i:first-child{top:0;border-radius:0 0 50% 50%/0 0 22% 22%}#blink i:last-child{bottom:0;border-radius:50% 50% 0 0/22% 22% 0 0}
+#blink.open i:first-child{transform:translateY(-105%)}#blink.open i:last-child{transform:translateY(105%)}
+#skip{position:absolute;right:var(--gut);bottom:28px;pointer-events:auto}
+
+@keyframes askPulse{50%{box-shadow:0 0 0 8px rgba(184,255,207,.12),0 10px 30px rgba(0,0,0,.35)}}
+/* pages float over the live garden */
+.page{position:absolute;inset:0;background:rgba(8,18,14,.72);backdrop-filter:blur(30px) saturate(1.4);-webkit-backdrop-filter:blur(30px) saturate(1.4);pointer-events:auto;display:flex;flex-direction:column;animation:fade .45s var(--ease)}
+@keyframes fade{from{opacity:0;transform:scale(.985)}}
+.page header{display:flex;align-items:center;gap:16px;padding:20px var(--gut)}
+.page header h2{margin:0;font:700 clamp(26px,2.6vw,36px) var(--body);letter-spacing:-.03em}
+.page .body{flex:1;min-height:0;display:grid;gap:16px;padding:0 var(--gut) 22px}
+#guide .body{grid-template-columns:260px 1fr minmax(300px,420px)}
+.list{overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:28px;background:var(--glass);border:1px solid var(--edge)}
+.list button{all:unset;cursor:pointer;display:grid;grid-template-columns:38px 1fr 14px;align-items:center;padding:10px 12px;border-radius:18px;transition:background .2s}
+.list button:hover{background:rgba(255,255,255,.14)}
+.list button .c{font:600 10px var(--body);color:var(--dim)}.list button b{display:block;font:600 15px var(--body)}.list button small{font-size:11px;color:var(--dim)}
+.list button.on{background:#fff;color:var(--ink)}.list button.on small,.list button.on .c{color:#3d5a4f}
+.list button .lock{width:10px;height:10px;border:1.6px solid currentColor;border-radius:50%;opacity:.6}.list button .lock.got{background:var(--mint);border-color:var(--mint);opacity:1}
+.viewer{position:relative;border-radius:32px;overflow:hidden;border:1px solid var(--edge);background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.22),rgba(255,255,255,.04))}
+.viewer canvas{width:100%!important;height:100%!important;cursor:grab}.viewer .h{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;font:600 11px var(--body);color:var(--soft);background:var(--dark);padding:6px 12px;border-radius:999px}
+.detail{overflow:auto;padding:22px 24px;border-radius:32px;background:var(--glass);border:1px solid var(--edge)}
+.detail h3{margin:4px 0 2px;font:700 clamp(30px,2.8vw,40px)/1.05 var(--body);letter-spacing:-.03em}.detail .lat{font-size:13px;color:var(--soft)}.detail .lat i{color:var(--mint);font-style:normal;margin-left:8px}
+.detail p{font-size:14px;line-height:1.65;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.stats div{padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.12)}
+.stats small{display:block;font:600 10px var(--body);color:var(--dim);letter-spacing:.06em}.stats b{font:700 18px var(--body)}
+.detail h5{margin:16px 0 4px;font:600 12px var(--body);color:var(--mint)}
+#mappage .body{grid-template-columns:270px 1fr}
+.mapside{overflow:auto;padding:18px;border-radius:32px;background:var(--glass);border:1px solid var(--edge)}
+.legend div{display:flex;align-items:center;gap:10px;font-size:13px;margin:7px 0;color:var(--soft)}.legend i{width:12px;height:12px;display:inline-block}
+.places h5{margin:18px 0 6px;font:600 12px var(--body);color:var(--mint)}
+.places button{all:unset;cursor:pointer;display:flex;justify-content:space-between;width:100%;font:600 14px var(--body);padding:9px 10px;border-radius:12px;box-sizing:border-box}
+.places button span{font:600 11px var(--body);color:var(--dim)}.places button:hover{background:#fff;color:var(--ink)}.places button:hover span{color:#3d5a4f}
+.mapwrap{position:relative;border:1px solid var(--edge);border-radius:32px;overflow:hidden;background:rgba(10,24,19,.5)}.mapwrap canvas{width:100%;height:100%;display:block}
+.mapwrap .note{position:absolute;left:16px;bottom:12px;font-size:11px;color:var(--dim)}
+#about .body{grid-template-columns:minmax(0,760px);justify-content:center;overflow:auto}
+#about .body>div{padding:26px 30px;border-radius:32px;background:var(--glass);border:1px solid var(--edge)}
+#about p{font-size:15px;line-height:1.75;color:var(--soft)}
+#about h4{font:600 13px var(--body);color:var(--mint);margin:24px 0 6px}
+#about table{border-collapse:collapse;font-size:13px}#about td{border-bottom:1px solid rgba(255,255,255,.18);padding:8px 16px 8px 0;color:var(--soft)}#about td:first-child{color:#fff;font-weight:600}
+/* modals */
+.modal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,18,14,.3);pointer-events:auto;animation:fade .35s var(--ease)}
+.card{width:min(580px,92vw);max-height:90vh;overflow:auto;border-radius:36px;padding:30px 32px;background:rgba(14,26,21,.86)!important}
+.card h3{margin:4px 0 12px;font:700 32px/1.05 var(--body);letter-spacing:-.03em}.card p,.card li{font-size:14px;line-height:1.6;color:var(--soft)}.card ul{padding-left:18px}
+.card .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.space{display:flex;gap:16px;align-items:center;margin:8px 0 4px}.space svg{width:110px;height:110px;flex:none}
+.space svg rect{stroke:#fff}.space svg circle{fill:var(--sun)}.space svg text{fill:#fff}
+.ctl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px;color:var(--soft);margin-top:12px}
+.ctl kbd{font:700 12px var(--body);color:var(--ink);background:#fff;border-radius:9px;padding:4px 9px;text-align:center}
+.tabs{display:inline-flex;gap:2px;margin:4px 0 12px;padding:3px;border-radius:999px;background:var(--dark);border:1px solid var(--edge)}.tabs button{all:unset;cursor:pointer;font:600 12px var(--body);color:var(--soft);padding:8px 14px;border-radius:999px}.tabs button[aria-pressed=true]{color:var(--ink);background:#fff}
+.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(255,255,255,.16);padding:12px 0;font-size:14px;font-weight:600}
+.setting small{display:block;color:var(--dim);font-size:12px;font-weight:400}
+.setting .btn{height:38px;padding:0 18px;font-size:13px}
+select.btn{appearance:none;color:var(--ink);background:#fff}
+@media (max-width:900px){#navpill{display:none}.routes{flex-direction:column;gap:6px;bottom:12px}.route b{font-size:20px}#guide .body{grid-template-columns:1fr;grid-template-rows:auto 280px auto;overflow:auto}#mappage .body{grid-template-columns:1fr}#hud .prog{display:none}#objective{width:70vw;top:78px}.da kbd{display:none}.da{min-width:48px}#home .hero{top:38%}}
+</style>
+<style>
+#jhint{pointer-events:auto;max-width:96vw;white-space:normal;text-align:center}
+#jhint button{font:inherit;cursor:pointer;color:#ffe2a9;border:0;background:transparent;padding:8px}
+#roundDone{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:12px 20px;background:#153c30;color:#fff3d4;border-radius:18px;text-align:center;z-index:60;pointer-events:auto;max-width:94vw;font:15px/1.5 system-ui}
+#roundDone a,#roundDone button{font:inherit;color:#ffda91;text-decoration:underline;background:none;border:none;cursor:pointer;margin:0 8px}
+@media(max-width:720px){#dock{max-width:96vw;overflow-x:auto}#roundDone{width:94vw}}
+#openKey{position:fixed;bottom:95px;right:4%;pointer-events:auto;z-index:90;background:#f4d795;color:#183326;padding:13px 22px;border-radius:40px;font:600 15px Georgia}
+</style><script src="garden-audio.js" data-world></script>
+</head>
+<body>
+<div id="scene"></div>
+
+<div class="wr" id="ui">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-logo" viewBox="0 0 42 42"><path d="M5 40V16C5 8 12 2 21 2s16 6 16 14v24" fill="none" stroke="#d6a24e" stroke-width="1.6"/><path d="M16 16h10l2 4H14zM15 20h12l-1 12H16zM17 32h8v3h-8z" fill="none" stroke="#e8bb63" stroke-width="1.5" stroke-linejoin="round"/><path d="M21 22c2 2.5 2 4.5 0 5.6-2-1.1-2-3.1 0-5.6z" fill="#e8bb63"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16 9 5 6M21 9l-5 6"/></symbol>
+    <symbol id="i-vr" viewBox="0 0 24 24"><path d="M3 8h18v8h-6l-2-2h-2l-2 2H3z"/><circle cx="8" cy="12" r="1.4"/><circle cx="16" cy="12" r="1.4"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></symbol>
+    <symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 4h6l1 3H8zM8 7h8v9H8zM10 16v3h4v-3M12 2v2"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-2.5 0-4-1.5-5.5-4L4 13.5a1.5 1.5 0 0 1 2.4-1.8L8 13"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4l6 14-6-3-6 3z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-ar" viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="m12 7 4 2.5v5L12 17l-4-2.5v-5z"/></symbol>
+  </svg>
+
+  <!-- 1. Preloader with progress -->
+  <div id="load"><div class="box">
+    <svg class="lamp" viewBox="0 0 86 150" aria-hidden="true">
+      <defs><radialGradient id="lg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><clipPath id="gl"><path d="M22 52h42l-4 60H26z"/></clipPath></defs>
+      <circle class="glow" id="lampGlow" cx="43" cy="84" r="60" fill="url(#lg)"/>
+      <path d="M43 6v10M33 16h20l6 12H27z" fill="none" stroke="#d6a24e" stroke-width="2"/><circle cx="43" cy="6" r="4" fill="none" stroke="#d6a24e" stroke-width="2"/>
+      <rect class="fill" id="lampFill" clip-path="url(#gl)" x="20" y="112" width="46" height="0" fill="#ffc46b" opacity=".55"/>
+      <path d="M22 52h42l-4 60H26zM27 28h32l5 24H22zM24 112h38l-3 10H27zM30 122h26v8H30z" fill="none" stroke="#d6a24e" stroke-width="2" stroke-linejoin="round"/>
+      <path class="flame" d="M43 76c6 7 6 13 0 16-6-3-6-9 0-16z" fill="#ffd27a"/>
+    </svg>
+    <div class="k" style="margin-top:16px">Giza Zoo · VR Experiences</div>
+    <h1 style="margin-top:8px">The Keeper’s <em>Key</em></h1>
+    <div class="bar"><i id="loadBar"></i></div>
+    <p id="loadMsg">Opening the gate</p><div class="pct" id="loadPct">0%</div>
+    <div id="loadErr" hidden><p class="err" id="loadErrMsg"></p><button class="btn" id="retry">Retry</button></div>
+  </div></div>
+
+  <!-- brand + always-there buttons: help, sound, burger menu -->
+  <a class="brand glass" href="#/" id="brand" hidden><svg><use href="#i-logo"/></svg><div><b>Giza Zoo</b><span>VR Experiences</span></div></a>
+  <div class="tr-btns" id="trBtns" hidden>
+    <button class="ib glass tip" id="helpBtn" data-tip="Help" aria-label="Help and controls"><svg class="ico"><use href="#i-help"/></svg></button>
+    <button class="ib glass tip" id="soundBtn" data-tip="Sound on" aria-pressed="true" aria-label="Mute sound"><svg class="ico"><use href="#i-sound"/></svg></button>
+    <button class="ib glass tip" id="menuBtn" data-tip="Menu" aria-expanded="false" aria-controls="drawer" aria-label="Open menu"><svg class="ico"><use href="#i-menu"/></svg></button>
+  </div>
+
+  <nav id="navpill" class="glass" hidden><a href="#/explore">Explore</a><a href="#/guide">Field guide</a><a href="#/map">Map</a><button data-act="vr">VR</button><button data-act="ar">AR</button><a href="#/about">About</a></nav>
+
+  <!-- burger menu drawer -->
+  <aside id="drawer" class="glass" aria-label="Menu">
+    <header><div><div class="k">Menu</div><h3>The garden</h3></div><button class="ib glass" id="drawerClose" aria-label="Close menu"><svg class="ico"><use href="#i-x"/></svg></button></header>
+    <nav>
+      <a href="#/explore"><svg class="ico"><use href="#i-pin"/></svg>Explore the garden<small>Walk</small></a>
+      <button id="dTravel"><svg class="ico"><use href="#i-arrow"/></svg>Travel to…<small>Teleport</small></button>
+      <div class="sub" id="travelList" hidden></div>
+      <a href="#/guide"><svg class="ico"><use href="#i-book"/></svg>Field guide<small>G</small></a>
+      <a href="#/map"><svg class="ico"><use href="#i-map"/></svg>Garden map<small>M</small></a>
+      <button data-act="vr"><svg class="ico"><use href="#i-vr"/></svg>Enter VR<small>Quest</small></button>
+      <button data-act="ar"><svg class="ico"><use href="#i-ar"/></svg>Mixed reality<small>Passthrough</small></button>
+      <button data-act="settings"><svg class="ico"><use href="#i-sun"/></svg>Settings<small>Sound · voice</small></button>
+      <button data-act="help"><svg class="ico"><use href="#i-help"/></svg>How to play<small>H</small></button>
+      <a href="#/about"><svg class="ico"><use href="#i-logo"/></svg>About the project</a>
+      <a href="/experiences.html"><svg class="ico"><use href="#i-back"/></svg>Back to the Giza Zoo site</a>
+    </nav>
+    <div class="foot">Esc pauses · the menu can be closed any time.</div>
+  </aside>
+
+  <!-- home -->
+  <section id="home" hidden>
+    <div class="vignette"></div>
+    <div class="hero glass">
+      <svg class="arch" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100V22C0 9 22 0 50 0s50 9 50 22v78z"/></svg>
+      <div class="k">Giza Zoo · a night story in three VR experiences</div>
+      <h1>The Keeper’s <em>Key</em></h1>
+      <p class="lead">The zoo has been closed since 2023. Tonight Am Saber, its night keeper for forty years, takes you on his last round. Keep his journal close.</p>
+      <div class="row">
+        <button class="btn primary" data-act="explore">Begin the story</button>
+        <button class="btn" data-act="vr"><svg class="ico"><use href="#i-vr"/></svg>Enter VR</button>
+        <button class="btn ghost" data-act="help">How to play</button>
+      </div>
+      <div class="voice">Voice <div class="toggle" id="modeSeg"><button aria-pressed="true" data-mode="visitor">Visitor</button><button aria-pressed="false" data-mode="research">Research</button></div></div>
+    </div>
+    <div class="routes" id="startSeg">
+      <button class="route" data-start="bridge" aria-pressed="false"><span class="n">Chapter I</span><b>Eiffel’s Bridge</b><small>Cross the iron bridge at night. Bahr the hippo rises from the Nile.</small><div class="go">Begin here <span>→</span></div></button>
+      <button class="route" data-start="grotto" aria-pressed="false"><span class="n">Chapter II</span><b>The Coral Grotto</b><small>A torch, two shining eyes, and a cheetah mother guarding her cub.</small><div class="go">Begin here <span>→</span></div></button>
+      <button class="route" data-start="dawn" aria-pressed="false"><span class="n">Chapter III</span><b>Dawn under the Banyans</b><small>The birds return, the old elephant, and the key to the 1891 gate.</small><div class="go">Begin here <span>→</span></div></button>
+    </div>
+    <div class="herolabel" id="heroWho">Reticulated Giraffe<small>Savannah Plain</small></div>
+  </section>
+
+  <!-- in-world HUD -->
+  <section id="hud" hidden>
+    <div class="place glass"><h2 id="placeName">The 1891 Gate</h2><div class="c" id="placeCoord">GZ-1 · E 0.0 · N 0.0</div><div class="w"><svg class="ico" style="width:13px;height:13px"><use href="#i-sun"/></svg><span id="weather">Summer afternoon · clear sky</span></div></div>
+    <div id="objective">
+      <div class="chip glass" id="objChip" title="Current task — click for the map"><span class="arrow" id="objArrow"><svg class="ico" style="width:16px;height:16px"><use href="#i-arrow"/></svg></span><span class="txt" id="objText">—</span><span class="dist" id="objDist"></span></div>
+      <div class="compass" id="hudCompass"><div class="tape"></div><div class="needle"></div></div>
+    </div>
+    <div class="prog glass" title="Lanterns lit · species recorded"><div class="lan" id="lanDash"><i></i><i></i><i></i></div><div class="sp"><b id="recCount">0</b> / 10 species</div><div id="recDash" hidden></div></div>
+    <div id="ret"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="46"/><circle id="retRing" cx="50" cy="50" r="46"/></svg></div>
+    <div id="retLabel" class="glass" hidden></div>
+    <div id="info" class="glass"><div class="k" id="infoK">Info circle</div><h3 id="infoT"></h3><p id="infoP"></p><div class="act" id="infoAct"></div></div>
+    <div id="toast" class="glass"><div class="k" id="toastK">Recorded</div><h4 id="toastT"></h4><p id="toastP"></p></div>
+    <div id="sub"></div>
+    <div id="status"><div id="stance">Standing</div><div class="m">Stamina<span><i id="stam"></i></span></div><div class="m">Bag<span><i id="bagBar" style="width:0"></i></span></div></div>
+    <div id="dock" class="glass" role="toolbar" aria-label="Actions">
+      <button class="da" id="aScan" title="Hold on an animal to record it"><svg class="ico"><use href="#i-rec"/></svg>Record<kbd>Q · hold</kbd></button>
+      <button class="da" id="aPick" title="Pick up, use, talk"><svg class="ico"><use href="#i-hand"/></svg>Use<kbd>E</kbd></button>
+      <button class="da" id="aLight" title="Lantern in hand"><svg class="ico"><use href="#i-lamp"/></svg>Lantern<kbd>L</kbd></button>
+      <button class="da" data-go="#/map"><svg class="ico"><use href="#i-map"/></svg>Map<kbd>M</kbd></button>
+      <button class="da" data-go="#/guide"><svg class="ico"><use href="#i-book"/></svg>Guide<kbd>G</kbd></button>
+      <button class="da" id="aJournal"><svg class="ico"><use href="#i-book"/></svg>Journal<kbd>J</kbd></button>
+      <button class="da" id="aMenu"><svg class="ico"><use href="#i-menu"/></svg>Menu<kbd>Esc</kbd></button>
+    </div>
+    <div id="coach" hidden><div class="card glass"><div class="k" id="coachK">1 of 3</div><h3 id="coachT"></h3><p id="coachP"></p><div class="keys" id="coachKeys"></div><div class="row" style="justify-content:center"><button class="btn primary" id="coachNext">Next</button><button class="btn ghost" id="coachSkip">Skip</button></div><div class="steps" id="coachSteps"><i></i><i></i><i></i></div></div></div>
+    <div id="blink"><i></i><i></i></div>
+    <div id="jhint" hidden><button id="jPrev">← Z</button><b>The Keeper’s Journal</b><button id="jNext">X →</button><button id="jClose">Close · J</button></div>
+    <div id="chapter" aria-live="polite"><span class="ck"></span><span class="ct"></span><span class="cl"></span></div>
+    <button class="btn ghost" id="skip" hidden>Skip</button>
+
+  </section>
+
+  <a id="openKey" hidden href="/memory.html#again">Turn the key · 1891 ↵</a>
+<div id="roundDone"  hidden><strong>10 / 10 · Field guide complete</strong><br><span id="roundNext"></span><br><button hidden id="backGate">Meet Am Saber</button><a hidden id="guideKey" href="/memory.html">Unlock 1891</a><button id="continueRound">Continue exploring</button><a href="/">Leave the zoo</a></div>
+  <!-- field guide -->
+  <section id="guide" class="page" hidden>
+    <header><a class="btn" href="#/explore" id="guideBack"><svg class="ico"><use href="#i-back"/></svg>Back</a><h2>Field guide</h2></header>
+    <div class="body"><div class="list" id="guideList"></div><div class="viewer" id="viewer"><div class="h">Drag to turn · scroll to zoom</div></div><div class="detail" id="guideDetail"></div></div>
+  </section>
+
+  <!-- map -->
+  <section id="mappage" class="page" hidden>
+    <header><a class="btn" href="#/explore"><svg class="ico"><use href="#i-back"/></svg>Back</a><h2>Garden map</h2></header>
+    <div class="body">
+      <div class="mapside">
+        <div class="legend">
+          <div><i style="background:#efe4c9;clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%)"></i>You</div>
+          <div><i style="background:#ffc46b;border-radius:50%"></i>Lantern lit</div>
+          <div><i style="border:2px solid #e8bb63;border-radius:50%"></i>Lantern dark</div>
+          <div><i style="border:1.5px solid #e8bb63;border-radius:50%;width:9px;height:9px"></i>Info circle</div>
+          <div><i style="background:#2c4e56;border-radius:3px"></i>Water</div>
+          <div><i style="background:#d6a24e;transform:rotate(45deg);width:9px;height:9px"></i>Species recorded</div>
+        </div>
+        <div class="places"><h5>Places — click to set a waypoint, double-click to travel</h5><div id="placeList"></div></div>
+      </div>
+      <div class="mapwrap"><canvas id="mapCanvas"></canvas><div class="note">Giza Zoo grounds in metres. A reimagined layout, not a survey.</div></div>
+    </div>
+  </section>
+
+  <!-- about -->
+  <section id="about" class="page" hidden>
+    <header><a class="btn" href="#/"><svg class="ico"><use href="#i-back"/></svg>Back</a><h2>About the project</h2></header>
+    <div class="body"><div>
+      <p>The Keeper’s Key is the VR part of the Giza Zoo website: a night story in three chapters, one for each VR experience on the Experiences page. Am Saber, the night keeper, walks you across Eiffel’s 1870s suspension bridge, into the coral grotto, and to the 1891 gate at dawn.</p>
+      <h4>What you do</h4>
+      <p>Stand still while Bahr the hippo warns you off his water. Find the cheetah mother by the shine of her eyes, then lower your torch and step back. Walk to the gate at dawn and take the key. Each chapter writes a new page in the Keeper’s Journal: a real historical photograph, a fact from the records, Saber’s own memory and a sketch. You can still record all ten residents with the field recorder.</p>
+      <h4>Built with</h4>
+      <table>
+        <tr><td>Three.js r160</td><td>Rendering, WebXR, physical sky, clouds, PBR lighting and shadows</td></tr>
+        <tr><td>Blender 5.3</td><td>Acacias, royal palms, papyrus, blue lotus, lanterns, kiosk, benches, railings, boardwalk, stone arch, curbs, swan, egret</td></tr>
+        <tr><td>ez-tree</td><td>Banyan and ficus trees with bark and leaf textures</td></tr>
+        <tr><td>Mixamo rig</td><td>Visitors, with walking speed measured from the feet</td></tr>
+        <tr><td>Web Audio</td><td>Spatial animal calls, wind, water, night insects; optional music</td></tr>
+        <tr><td>Animal models</td><td>The ten Giza Zoo models and calls from this website</td></tr>
+      </table>
+      <h4>Comfort &amp; safety</h4>
+      <p>Smooth walking in all four directions is available with either thumbstick. Use the sound button to mute the tour. Take the headset off if you feel unwell.</p>
+    </div></div>
+  </section>
+
+  <!-- VR: space requirements + safety + controls -->
+  <div class="modal" id="vrModal" hidden><div class="card glass">
+    <div class="k">Before you enter VR</div><h3>Space &amp; safety</h3>
+    <div class="space">
+      <svg viewBox="0 0 110 110" aria-hidden="true"><rect x="10" y="10" width="90" height="90" rx="8" fill="none" stroke="#d6a24e" stroke-dasharray="5 4"/><circle cx="55" cy="55" r="9" fill="#e8bb63"/><path d="M55 30v-8M55 88v-8M30 55h-8M88 55h-8" stroke="#cdbb93"/><text x="55" y="106" fill="#cdbb93" font-size="9" text-anchor="middle" font-family="Barlow Condensed">2 m × 2 m</text></svg>
+      <ul>
+        <li>Clear a space of about <b>2 × 2 m</b> and set your Guardian boundary.</li>
+        <li>You can stay <b>seated or standing</b>; you don’t have to walk — the sticks move you.</li>
+        <li>Keep the wrist straps on. Stop and take the headset off if you feel dizzy.</li>
+      </ul>
+    </div>
+    <div class="ctl">
+      <kbd>Left stick</kbd><span>Walk in all four directions · click to hurry</span>
+      <kbd>Right stick</kbd><span>Snap turn left or right in 30° steps</span>
+      <kbd>Right stick ↑</kbd><span>Hold up and aim with the right controller · release to teleport</span>
+      <kbd>Trigger (hold)</kbd><span>Record the animal you point at</span>
+      <kbd>Trigger</kbd><span>Use · pick up · talk · press panel buttons</span>
+      <kbd>Left grip</kbd><span>Wrist menu · right grip picks up or drops bottles</span>
+      <kbd>Y</kbd><span>Open or close the Keeper’s Journal (point at a page and pull the trigger to turn it)</span>
+      <kbd>B</kbd><span>Map</span>
+      <kbd>A · X</kbd><span>Lantern in hand</span>
+    </div>
+    <div class="row"><button class="btn primary" id="vrGo"><svg class="ico"><use href="#i-vr"/></svg>I’m clear — Enter VR</button><button class="btn" data-close>Not now</button></div>
+    <p id="vrNote" style="margin-top:12px;font-size:12px;color:var(--stone)"></p>
+  </div></div>
+
+  <!-- mixed reality -->
+  <div class="modal" id="arModal" hidden><div class="card glass">
+    <div class="k">Mixed reality</div><h3>An animal in your room</h3>
+    <p>Your room stays visible through the headset. A window into the garden opens on your floor and one resident steps through at its real size. Pull the trigger to change animal.</p>
+    <div class="setting"><span>Animal</span><select id="arPick" class="btn" style="height:38px"></select></div>
+    <div class="row"><button class="btn primary" id="arGo">Open the window</button><button class="btn" data-close>Not now</button></div>
+    <p id="arNote" style="margin-top:12px;font-size:12px;color:var(--stone)"></p>
+  </div></div>
+
+  <!-- help + settings (also the pause menu) -->
+  <div class="modal" id="pause" hidden><div class="card glass">
+    <div class="k" id="pauseK">Paused</div><h3>The garden waits</h3>
+    <div class="tabs" id="pauseTabs"><button data-tab="settings" aria-pressed="true">Settings</button><button data-tab="help" aria-pressed="false">How to play</button></div>
+    <div id="tab-settings">
+      <div class="setting"><span>Sound<small>Animal calls, wind, water and audio-guide voice</small></span><button class="btn" id="sSound">On</button></div>
+      <div class="setting"><span>Music<small>Music bed · starts only inside an immersive VR session</small></span><button class="btn" id="sMusic">On</button></div>
+      <div class="setting"><span>Narration<small>A voice reads info-circle stops aloud after you pause there</small></span><button class="btn" id="sNarr">On</button></div>
+      <div class="setting"><span>Voice<small>Visitor stories or research data</small></span><button class="btn" id="sMode">Visitor</button></div>
+      <div class="setting"><span>Quality<small>Lower it if the headset stutters</small></span><button class="btn" id="sQual">High</button></div>
+    </div>
+    <div id="tab-help" hidden>
+      <p>Follow Am Saber through three chapters: <b>Eiffel’s Bridge</b>, <b>the Coral Grotto</b> and <b>Dawn under the Banyans</b>. The chip at the top always shows what to do next and points the way.</p>
+      <div class="ctl">
+        <kbd>W A S D</kbd><span>Walk · Shift hurry · Ctrl sneak</span>
+        <kbd>Mouse</kbd><span>Look around (click the scene to lock the pointer)</span>
+        <kbd>Q (hold)</kbd><span>Record the animal in the centre of the view</span>
+        <kbd>E</kbd><span>Use · take what Am Saber hands you · feed the fish</span>
+        <kbd>L</kbd><span>Lantern in hand · <b>T</b> torch on/off</span>
+        <kbd>J</kbd><span>The Keeper’s Journal · <b>Z / X</b> turn pages</span>
+        <kbd>M · G · H</kbd><span>Map · field guide · help</span>
+        <kbd>Esc</kbd><span>Pause and settings</span>
+      </div>
+      <p>Glowing circles on the ground tell you about the place you’re standing in. A new journal page writes itself after each chapter.</p>
+    </div>
+    <div class="row"><button class="btn primary" id="resume">Resume</button><button class="btn" id="restart">Restart the walk</button><a class="btn ghost" href="/experiences.html">Back to the site</a></div>
+  </div></div>
+</div>
+
+<script type="module" src="xr/world/main.js?v=quest-direction-4"></script>
+</body>
+</html>
